@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { createEnvironmentInjector, type EnvironmentInjector, Injector } from '@angular/core';
 import { Dispatcher, provideDispatcher } from '@ngrx/signals/events';
-import { ErreurMetier, exempleConcert, MAITRE, type Commande } from '@eventflow/domaine';
+import { ErreurMetier, executer, exempleConcert, MAITRE, type Commande } from '@eventflow/domaine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { evenementEvents, sessionEvents } from './evenement.events';
 import { PASSERELLE, type Ecouteur, type PasserelleEvenements } from './evenement.passerelle';
@@ -87,6 +87,46 @@ describe('EvenementStore', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(t.executer).not.toHaveBeenCalled();
     expect(t.store.erreur()).toBe('Aucun événement n’est ouvert.');
+  });
+
+  describe('annuler', () => {
+    const renommer = (nom: string): Commande => ({ type: 'modifierSequence', sequenceId: 's1', nom });
+    /** Le serveur applique la commande et prévient tout le monde. */
+    const serveur = () => {
+      let e = concert;
+      t.executer.mockImplementation(async (c) => { e = executer(e, c, MAITRE, { maintenant: 0, nouvelleCle: () => 'neuf' }); t.reseau().recu(e, MAITRE); return e.version; });
+      t.dispatcher.dispatch(evenementEvents.ouvert({ id: 'e1' }));
+      t.reseau().recu(concert, MAITRE);
+      return { ailleurs: (c: Commande) => { e = executer(e, c, MAITRE, { maintenant: 0, nouvelleCle: () => 'x' }); t.reseau().recu(e, MAITRE); } };
+    };
+    const demander = async (e: Parameters<typeof t.dispatcher.dispatch>[0]) => { t.dispatcher.dispatch(e); await vi.advanceTimersByTimeAsync(0); };
+    const nom = () => t.store.evenement()!.sequences[0].nom;
+
+    it('défait les gestes un par un, dans l’ordre inverse', async () => {
+      serveur();
+      const depart = nom();
+      t.dispatcher.dispatch(evenementEvents.commandeDemandee(renommer('Un')));
+      await demander(evenementEvents.commandeDemandee(renommer('Deux')));
+      expect([nom(), t.store.annulable()]).toEqual(['Deux', true]);
+      await demander(evenementEvents.annulationDemandee());
+      expect([nom(), t.store.annulable()]).toEqual(['Un', true]);
+      await demander(evenementEvents.annulationDemandee());
+      expect([nom(), t.store.annulable()]).toEqual([depart, false]);
+    });
+
+    it('n’efface pas le travail de quelqu’un d’autre', async () => {
+      const { ailleurs } = serveur();
+      await demander(evenementEvents.commandeDemandee(renommer('Un')));
+      ailleurs({ type: 'modifierSequence', sequenceId: 's2', nom: 'Ailleurs' });
+      expect(t.store.annulable()).toBe(false);
+    });
+
+    it('ne ressuscite pas un ancien code', async () => {
+      serveur();
+      await demander(evenementEvents.commandeDemandee(renommer('Un')));
+      await demander(evenementEvents.commandeDemandee({ type: 'renouvelerCode', personneId: 'p1' }));
+      expect(t.store.annulable()).toBe(false);
+    });
   });
 
   it('enregistre la présence', () => {

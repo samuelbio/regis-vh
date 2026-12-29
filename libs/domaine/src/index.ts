@@ -7,6 +7,8 @@ export * from './droits';
 export { executer } from './executer';
 export { VERROU_GO } from './direct';
 export * from './vues';
+export * from './creneau';
+export { relire } from './reprise';
 export * from './format';
 export { lireCommande } from './validation';
 export { exempleConcert } from './exemple';

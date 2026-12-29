@@ -1,4 +1,4 @@
-import { accesAvec, codeEnTexte, creerEvenement, ErreurMetier, executer, exempleConcert, lireCode, MAITRE, vuPar, type Acteur, type ChangementsEvenement, type Commande, type Evenement, type Id, type NouvelEvenement } from '@eventflow/domaine';
+import { accesAvec, codeEnTexte, creerEvenement, ErreurMetier, executer, exempleConcert, lireCode, MAITRE, relire, vuPar, type Acteur, type ChangementsEvenement, type Commande, type Evenement, type Id, type NouvelEvenement } from '@eventflow/domaine';
 import type { Ecouteur, PasserelleEvenements, Session } from '../evenement.passerelle';
 import { accesGardes } from './acces-gardes';
 import { CODE_INVALIDE, CODE_PERIME, codeInconnu, nouvelId, nouvelleCle } from './cles';
@@ -11,7 +11,7 @@ export class AppareilPasserelle implements PasserelleEvenements {
   private readonly canal = new BroadcastChannel('eventflow');
 
   async lister(): Promise<Evenement[]> {
-    return Object.keys(localStorage).filter((k) => k.startsWith(PREFIXE)).sort().map((k) => JSON.parse(localStorage.getItem(k)!));
+    return Object.keys(localStorage).filter((k) => k.startsWith(PREFIXE)).sort().map((k) => relire(JSON.parse(localStorage.getItem(k)!)));
   }
   creer = async (n: Omit<NouvelEvenement, 'id'>) => this.garder(creerEvenement({ ...n, id: this.id() }, this.contexte()));
   creerExemple = async (createur?: string) => this.garder(exempleConcert(this.id(), this.contexte(), createur));
@@ -75,7 +75,7 @@ export class AppareilPasserelle implements PasserelleEvenements {
 
   private lire(id: Id): Evenement | undefined {
     const t = localStorage.getItem(PREFIXE + id);
-    return t ? JSON.parse(t) : undefined;
+    return t ? relire(JSON.parse(t)) : undefined;
   }
   private garder(e: Evenement): Evenement {
     localStorage.setItem(PREFIXE + e.id, JSON.stringify(e));

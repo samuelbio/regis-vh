@@ -36,7 +36,7 @@ export function creerEvenement(n: NouvelEvenement, ctx: Contexte): Evenement {
     regies: [...new Map(n.regies.map((r) => majuscule(r.trim())).filter(Boolean).map((r) => [idDepuisNom(r), { id: idDepuisNom(r), nom: r }])).values()],
     personnes: [{ id: 'moi', prenom: majuscule(n.createur?.trim() || 'Moi'), contact: '', roles: ['organisateur', 'regisseur'], invitation: 'acceptee', cle: ctx.nouvelleCle() }],
     affectations: {},
-    sequences: [{ id: 'ouverture', nom: 'Ouverture', duree: 5, consignes: {} }],
+    sequences: [{ id: 'ouverture', nom: 'Ouverture', duree: 5, teinte: 0, consignes: {} }],
     direct: null,
     version: 1,
   };

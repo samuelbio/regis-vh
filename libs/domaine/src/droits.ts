@@ -21,6 +21,7 @@ export function autoriser(e: Evenement, a: Acteur, c: Commande): boolean {
   switch (c.type) {
     case 'accepterInvitation': return c.personneId === a.personneId;
     case 'ajouterConsigne':
+    case 'modifierConsigne':
     case 'retirerConsigne': return tient(c.regieId);
     case 'direPret': return c.regieIds.every(tient);
     default: return false;

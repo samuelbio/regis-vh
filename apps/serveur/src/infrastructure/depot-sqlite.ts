@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Evenement, Id } from '@eventflow/domaine';
+import { relire, type Evenement, type Id } from '@eventflow/domaine';
 import type { DepotEvenements } from '../application/ports';
 
 /**
@@ -23,12 +23,12 @@ export class DepotSqlite implements DepotEvenements {
   }
 
   lister(): Evenement[] {
-    return this.db.prepare('SELECT contenu FROM evenements ORDER BY rowid').all().map((l) => JSON.parse(l['contenu'] as string));
+    return this.db.prepare('SELECT contenu FROM evenements ORDER BY rowid').all().map((l) => relire(JSON.parse(l['contenu'] as string)));
   }
 
   lire(id: Id): Evenement | undefined {
     const l = this.db.prepare('SELECT contenu FROM evenements WHERE id = ?').get(id);
-    return l && JSON.parse(l['contenu'] as string);
+    return l && relire(JSON.parse(l['contenu'] as string));
   }
 
   enregistrer(e: Evenement): void {

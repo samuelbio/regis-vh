@@ -41,7 +41,7 @@ export class ListeLive {
     const regies = this.store.evenement()!.regies, libelles: Record<Bloc['etat'], string> = { passee: '', encours: '▶ En cours', ensuite: 'Ensuite', avenir: '', sautee: 'Sautée' };
     return [...this.vue().blocs, ...this.vue().sautees].map((b) => ({
       id: b.sequence.id, etat: b.etat, nom: b.sequence.nom || 'Sans nom', heure: b.debut ? heureCourte(b.debut) : '', libelle: libelles[b.etat],
-      consignes: regies.filter((r) => b.sequence.consignes[r.id]).map((r) => ({ regie: r.nom, texte: b.sequence.consignes[r.id].join(', ') || 'À compléter' })),
+      consignes: regies.filter((r) => b.sequence.consignes[r.id]).map((r) => ({ regie: r.nom, texte: b.sequence.consignes[r.id].map((c) => c.texte).join(', ') || 'À compléter' })),
     }));
   });
 }

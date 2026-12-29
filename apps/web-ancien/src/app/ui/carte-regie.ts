@@ -29,8 +29,8 @@ import { IconeRegie } from './icone-regie';
       }
       @if (personne()) {
         <ul>
-          @for (c of consignes(); track $index) {
-            <li><span>{{ c }}</span><button type="button" [attr.aria-label]="'Retirer ' + c" (click)="store.preparer({ type: 'retirerConsigne', sequenceId: sequence().id, regieId: regie().id, index: $index, texte: c })">×</button></li>
+          @for (c of consignes(); track c.id) {
+            <li><span>{{ c.texte }}</span><button type="button" [attr.aria-label]="'Retirer ' + c.texte" (click)="store.preparer({ type: 'retirerConsigne', sequenceId: sequence().id, regieId: regie().id, consigneId: c.id })">×</button></li>
           } @empty { <li class="doux">Aucune consigne pour l’instant</li> }
         </ul>
         <form class="ef-regie__saisie" (submit)="$event.preventDefault(); ecrire()"><input #saisie [attr.aria-label]="'Nouvelle consigne, ' + regie().nom" placeholder="Écrire une consigne" maxlength="200" autocomplete="off"><button type="submit" class="ef-btn">Ajouter</button></form>
@@ -71,7 +71,7 @@ export class CarteRegie {
   }
   protected async ecrire(): Promise<void> {
     const champ = this.saisie()!.nativeElement, texte = champ.value.trim();
-    if (texte && (await this.store.preparer({ type: 'ajouterConsigne', sequenceId: this.sequence().id, regieId: this.regie().id, texte }))) champ.value = '';
+    if (texte && (await this.store.preparer({ type: 'ajouterConsigne', sequenceId: this.sequence().id, regieId: this.regie().id, consigneId: nouvelId(), texte, debut: 0, fin: null }))) champ.value = '';
   }
   protected commencer(idee: string): void {
     const champ = this.saisie()!.nativeElement;

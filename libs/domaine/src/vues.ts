@@ -1,7 +1,8 @@
 import { debutPrevu, dureeTotale, finDuBloc, regiesSansPersonne } from './direct';
 import { personneDe } from './droits';
 import { jourDe } from './format';
-import type { Evenement, Id, Personne, Regie, Sequence } from './modele';
+import { horsSequence } from './creneau';
+import type { Consigne, Evenement, Id, Personne, Regie, Sequence } from './modele';
 
 const MINUTE = 60_000;
 export type EtatBloc = 'passee' | 'encours' | 'ensuite' | 'avenir' | 'sautee';
@@ -85,7 +86,7 @@ export function postesDe(e: Evenement, s: Sequence): PosteSuivant[] {
   return e.regies.filter((r) => s.consignes[r.id]).map((regie) => ({
     regie,
     personne: personneDe(e, e.affectations[regie.id]),
-    consignes: s.consignes[regie.id],
+    consignes: s.consignes[regie.id].map((c) => c.texte).filter(Boolean),
     pret: e.direct?.prets.includes(regie.id) ?? false,
   }));
 }
@@ -109,9 +110,10 @@ export interface LignePreparation {
 
 export function lignesDePreparation(e: Evenement): LignePreparation[] {
   let t = e.debut;
+  const bancale = (s: Sequence, c: Consigne) => !c.texte || horsSequence(c, s.duree);
   return e.sequences.map((sequence, i) => {
     const ids = Object.keys(sequence.consignes);
-    const ligne = { sequence, numero: i + 1, debut: t, regies: ids.length, aCompleter: !ids.length || ids.some((id) => !sequence.consignes[id].length || !e.affectations[id]) };
+    const ligne = { sequence, numero: i + 1, debut: t, regies: ids.length, aCompleter: !ids.length || ids.some((id) => !sequence.consignes[id].length || !e.affectations[id] || sequence.consignes[id].some((c) => bancale(sequence, c))) };
     t += sequence.duree;
     return ligne;
   });

@@ -1,9 +1,9 @@
-import { TYPES_SEQUENCE } from './bibliotheque';
 import { COMMANDES_DU_DIRECT, type Commande, type Contexte } from './commandes';
-import { exigerDate, exigerHeure, majuscule } from './creation';
+import { borner, horsSequence, teinteLibre } from './creneau';
+import { exigerDate, exigerHeure, idDepuisNom, majuscule } from './creation';
 import { exigerDroit } from './droits';
 import { executerDirect } from './direct';
-import { ErreurMetier, type Acteur, type Evenement, type Id, type Sequence } from './modele';
+import { ErreurMetier, type Acteur, type Consigne, type Evenement, type Id, type Sequence } from './modele';
 
 /**
  * La seule porte d'entrée pour changer un événement.
@@ -61,16 +61,9 @@ function preparer(e: Evenement, c: Exclude<Commande, CommandeDirect>, ctx: Conte
     }
 
     case 'ajouterRegie': {
-      const nom = majuscule(texteCourt(c.nom, 40));
-      if (!nom) throw new ErreurMetier('Donne un nom à la régie.');
-      const existante = e.regies.find((r) => r.id === c.regieId || r.nom.toLowerCase() === nom.toLowerCase());
-      if (existante && !c.personneId) return e;
+      const { suite, regieId } = avecRegie(e, c.regieId, c.nom);
       if (c.personneId && !e.personnes.some((p) => p.id === c.personneId)) throw new ErreurMetier('Cette personne n’est plus dans l’équipe.');
-      return {
-        ...e,
-        regies: existante ? e.regies : [...e.regies, { id: c.regieId, nom }],
-        affectations: c.personneId ? { ...e.affectations, [existante?.id ?? c.regieId]: c.personneId } : e.affectations,
-      };
+      return c.personneId ? { ...suite, affectations: { ...e.affectations, [regieId]: c.personneId } } : suite;
     }
 
     case 'supprimerRegie': {
@@ -93,26 +86,29 @@ function preparer(e: Evenement, c: Exclude<Commande, CommandeDirect>, ctx: Conte
     case 'ajouterSequence': {
       exigerHorsDirect(e);
       if (e.sequences.some((s) => s.id === c.sequenceId)) return e;
-      const modele = TYPES_SEQUENCE.find((t) => t.nom === c.modele);
-      if (!modele) throw new ErreurMetier('Ce type de séquence n’existe pas.');
-      const vide = !Object.keys(modele.consignes).length;
-      // Une régie sans personne entre dans la séquence, mais ses consignes attendent.
-      const consignes = Object.fromEntries(e.regies.filter((r) => modele.consignes[r.id]).map((r) => [r.id, e.affectations[r.id] ? modele.consignes[r.id] : []]));
-      return inserer(e, { id: c.sequenceId, nom: vide ? 'Nouvelle séquence' : modele.nom, duree: modele.duree, consignes }, c.apres);
+      const nom = texteCourt(c.nom, 80);
+      if (!nom) throw new ErreurMetier('Donne un nom à la séquence.');
+      exigerDuree(c.duree);
+      const rang = borner(c.rang, 0, e.sequences.length);
+      const { suite, consignes } = avecRegies(e, c.regies, {});
+      return { ...suite, sequences: suite.sequences.toSpliced(rang, 0, { id: c.sequenceId, nom: majuscule(nom), duree: c.duree, teinte: teinteLibre(e.sequences, rang), consignes }) };
     }
 
     case 'dupliquerSequence': {
       exigerHorsDirect(e);
       const s = exigerSequence(e, c.sequenceId);
-      return inserer(e, { ...structuredClone(s), id: c.copieId, nom: `${s.nom} (copie)` }, s.id);
+      if (e.sequences.some((x) => x.id === c.copieId)) return e;
+      const rang = e.sequences.indexOf(s) + 1;
+      return { ...e, sequences: e.sequences.toSpliced(rang, 0, { ...structuredClone(s), id: c.copieId, nom: `${s.nom} (copie)`, teinte: teinteLibre(e.sequences, rang) }) };
     }
 
     case 'modifierSequence': {
-      if (c.duree !== undefined) {
-        exigerHorsDirect(e);
-        if (!Number.isInteger(c.duree) || c.duree < 1 || c.duree > 600) throw new ErreurMetier('Une séquence dure entre 1 et 600 minutes.');
-      }
-      return surSequence(e, c.sequenceId, (s) => ({ ...s, nom: c.nom !== undefined ? c.nom.slice(0, 80) : s.nom, duree: c.duree ?? s.duree }));
+      if ([c.duree, c.rang, c.regies].some((x) => x !== undefined)) exigerHorsDirect(e);
+      if (c.duree !== undefined) exigerDuree(c.duree);
+      const s = exigerSequence(e, c.sequenceId), { suite, consignes } = c.regies ? avecRegies(e, c.regies, s.consignes) : { suite: e, consignes: s.consignes };
+      const modifiee = { ...s, nom: c.nom !== undefined ? c.nom.trim().slice(0, 80) : s.nom, duree: c.duree ?? s.duree, consignes };
+      const autres = e.sequences.filter((x) => x !== s);
+      return { ...suite, sequences: autres.toSpliced(borner(c.rang ?? e.sequences.indexOf(s), 0, autres.length), 0, modifiee) };
     }
 
     case 'deplacerSequence': {
@@ -131,9 +127,10 @@ function preparer(e: Evenement, c: Exclude<Commande, CommandeDirect>, ctx: Conte
     }
 
     case 'ouvrirRegie': {
-      exigerRegie(e, c.regieId);
-      if (e.direct && !e.affectations[c.regieId]) throw new ErreurMetier('Le show est ouvert : choisis d’abord qui tient cette régie.');
-      return surSequence(e, c.sequenceId, (s) => (s.consignes[c.regieId] ? s : { ...s, consignes: { ...s.consignes, [c.regieId]: [] } }));
+      // Avec un nom, la régie est créée si l'événement ne l'a pas encore.
+      const { suite, regieId } = c.nom === undefined ? { suite: e, regieId: exigerRegie(e, c.regieId).id } : avecRegie(e, c.regieId, c.nom);
+      if (e.direct && !e.affectations[regieId]) throw new ErreurMetier('Le show est ouvert : choisis d’abord qui tient cette régie.');
+      return surSequence(suite, c.sequenceId, (s) => (s.consignes[regieId] ? s : { ...s, consignes: { ...s.consignes, [regieId]: [] } }));
     }
 
     case 'fermerRegie':
@@ -142,16 +139,30 @@ function preparer(e: Evenement, c: Exclude<Commande, CommandeDirect>, ctx: Conte
     case 'ajouterConsigne': {
       const regie = exigerRegie(e, c.regieId);
       if (!e.affectations[c.regieId]) throw new ErreurMetier(`Choisis d’abord qui tient ${regie.nom}. Tu pourras ensuite écrire ses consignes.`);
-      const texte = majuscule(texteCourt(c.texte, 200));
-      if (!texte) throw new ErreurMetier('Écris d’abord la consigne.');
-      return surSequence(e, c.sequenceId, (s) => ({ ...s, consignes: { ...s.consignes, [c.regieId]: [...(s.consignes[c.regieId] ?? []), texte] } }));
+      return ajouterConsigne(e, c.sequenceId, c.regieId, c);
     }
+
+    case 'placerRegie': {
+      const { suite, regieId } = avecRegie(e, idLibre(e, c.nom), c.nom), connue = e.personnes.some((p) => p.id === c.personneId);
+      if (!connue && !c.prenom.trim()) throw new ErreurMetier(`Choisis qui tient ${majuscule(c.nom.trim())}.`);
+      const equipe = connue ? suite : preparer(suite, { type: 'ajouterPersonne', personneId: c.personneId, prenom: c.prenom }, ctx);
+      return ajouterConsigne({ ...equipe, affectations: { ...e.affectations, [regieId]: c.personneId } }, c.sequenceId, regieId, c);
+    }
+
+    case 'modifierConsigne':
+      return surSequence(e, c.sequenceId, (s) => {
+        const avant = s.consignes[c.regieId]?.find((x) => x.id === c.consigneId);
+        if (!avant) throw new ErreurMetier('Cette consigne n’existe plus.');
+        const apres = { ...avant, texte: c.texte !== undefined ? ecrire(c.texte) : avant.texte, debut: c.debut ?? avant.debut, fin: c.fin !== undefined ? c.fin : avant.fin };
+        // Corriger le texte d'une consigne restée hors de la séquence doit rester possible.
+        const placee = c.debut === undefined && c.fin === undefined ? apres : situer(apres, s.duree);
+        return { ...s, consignes: { ...s.consignes, [c.regieId]: s.consignes[c.regieId].map((x) => (x === avant ? placee : x)) } };
+      });
 
     case 'retirerConsigne':
       return surSequence(e, c.sequenceId, (s) => {
-        const liste = s.consignes[c.regieId] ?? [];
-        // Le texte évite de retirer la mauvaise ligne si quelqu'un a modifié la liste entre-temps.
-        return liste[c.index] === c.texte ? { ...s, consignes: { ...s.consignes, [c.regieId]: liste.filter((_, i) => i !== c.index) } } : s;
+        const liste = s.consignes[c.regieId] ?? [], reste = liste.filter((x) => x.id !== c.consigneId);
+        return reste.length < liste.length ? { ...s, consignes: { ...s.consignes, [c.regieId]: reste } } : s;
       });
 
     case 'restaurerPreparation': {
@@ -170,6 +181,13 @@ function exigerRegie(e: Evenement, id: Id) {
   if (!r) throw new ErreurMetier('Cette régie n’existe plus.');
   return r;
 }
+/** L'événement avec cette régie, sans jamais en créer deux du même nom. */
+function avecRegie(e: Evenement, id: Id, saisie: string): { suite: Evenement; regieId: Id } {
+  const nom = majuscule(texteCourt(saisie, 40));
+  if (!nom) throw new ErreurMetier('Donne un nom à la régie.');
+  const existante = e.regies.find((r) => r.id === id || r.nom.toLowerCase() === nom.toLowerCase());
+  return existante ? { suite: e, regieId: existante.id } : { suite: { ...e, regies: [...e.regies, { id, nom }] }, regieId: id };
+}
 function exigerSequence(e: Evenement, id: Id): Sequence {
   const s = e.sequences.find((x) => x.id === id);
   if (!s) throw new ErreurMetier('Cette séquence n’existe plus.');
@@ -183,9 +201,40 @@ function surSequence(e: Evenement, id: Id, f: (s: Sequence) => Sequence): Evenem
   const s = exigerSequence(e, id), n = f(s);
   return n === s ? e : { ...e, sequences: e.sequences.map((x) => (x === s ? n : x)) };
 }
-function inserer(e: Evenement, s: Sequence, apres?: Id): Evenement {
-  const i = e.sequences.findIndex((x) => x.id === apres);
-  return { ...e, sequences: i < 0 ? [...e.sequences, s] : e.sequences.toSpliced(i + 1, 0, s) };
+/** Les régies demandées, dans l'ordre : celles qui étaient là gardent leurs consignes, les nouvelles sont créées. */
+function avecRegies(e: Evenement, noms: string[], consignes: Sequence['consignes']): { suite: Evenement; consignes: Sequence['consignes'] } {
+  let suite = e;
+  const gardees: Sequence['consignes'] = {};
+  for (const nom of noms) {
+    const r = avecRegie(suite, idLibre(suite, nom), nom);
+    suite = r.suite;
+    gardees[r.regieId] = consignes[r.regieId] ?? [];
+  }
+  return { suite, consignes: gardees };
+}
+/** « Danse ! » et « Danse » donneraient le même identifiant : le second prend un numéro. */
+function idLibre(e: Evenement, nom: string): Id {
+  const base = idDepuisNom(nom), pris = (id: Id) => e.regies.some((r) => r.id === id);
+  let id = base;
+  for (let n = 2; pris(id); n++) id = `${base}-${n}`;
+  return id;
+}
+const ecrire = (t: string) => majuscule(texteCourt(t, 200));
+/** Un créneau qui touche la fin de la séquence y reste accroché si la durée change. */
+function situer(c: Consigne, duree: number): Consigne {
+  if (c.debut < 0 || horsSequence(c, duree)) throw new ErreurMetier('Ce créneau commence en dehors de la séquence.');
+  if (c.fin !== null && c.fin <= c.debut) throw new ErreurMetier('La fin doit venir après le début.');
+  return { ...c, fin: c.fin !== null && c.fin >= duree ? null : c.fin };
+}
+function ajouterConsigne(e: Evenement, sequenceId: Id, regieId: Id, c: { consigneId: Id; texte: string; debut: number; fin: number | null }): Evenement {
+  return surSequence(e, sequenceId, (s) => {
+    const liste = s.consignes[regieId] ?? [];
+    if (liste.some((x) => x.id === c.consigneId)) return s;
+    return { ...s, consignes: { ...s.consignes, [regieId]: [...liste, situer({ id: c.consigneId, texte: ecrire(c.texte), debut: c.debut, fin: c.fin }, s.duree)] } };
+  });
+}
+function exigerDuree(m: number): void {
+  if (m < 1 || m > 600) throw new ErreurMetier('Une séquence dure entre 1 et 600 minutes.');
 }
 function sansRegie(s: Sequence, regieId: Id): Sequence {
   const { [regieId]: _, ...consignes } = s.consignes;

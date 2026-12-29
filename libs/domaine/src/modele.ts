@@ -21,13 +21,24 @@ export interface Personne {
   cle: string;
 }
 
+export interface Consigne {
+  id: Id;
+  texte: string;
+  /** En minutes depuis le début de la séquence : la consigne suit le vrai GO, pas l'horloge. */
+  debut: number;
+  /** `null` : jusqu'à la fin de la séquence, même si sa durée change. */
+  fin: number | null;
+}
+
 export interface Sequence {
   id: Id;
   nom: string;
   /** En minutes. */
   duree: number;
+  /** Rang dans la palette du déroulé. */
+  teinte: number;
   /** Régies présentes dans la séquence, avec leurs consignes. */
-  consignes: Record<Id, string[]>;
+  consignes: Record<Id, Consigne[]>;
 }
 
 export interface SequenceJouee {

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { dateEnTexte, decompte, ecartEnTexte, heureCourte, heureDeMinutes, lignesDePreparation, type Id, type Sequence } from '@eventflow/domaine';
+import { dateEnTexte, decompte, ecartEnTexte, heureCourte, heureDeMinutes, lignesDePreparation, type Consigne, type Id, type Sequence } from '@eventflow/domaine';
 import { ecranAllume } from '../application/ecran-allume';
 import { EvenementStore } from '../application/evenement.store';
 import { Horloge } from '../application/horloge';
+import { nouvelId } from '../application/identifiants';
 
 /** L'écran d'une régie sur son téléphone. Sans régie, il montre le déroulé en lecture seule. */
 @Component({
@@ -25,7 +26,7 @@ import { Horloge } from '../application/horloge';
               <div class="ef-seq__etat">En cours</div><h1 class="ef-seq__nom">{{ c.sequence.nom || 'Sans nom' }}</h1>
               <div class="temps" [class.est-retard]="v.restant < 0">{{ temps(v.restant) }}</div>
               <div class="ef-seq__jauge"><i [style.width.%]="v.progression"></i></div>
-              @for (g of mienne(c.sequence); track g.regie) { @if (mesIds().length > 1) { <small class="doux">{{ g.regie }}</small> } @for (l of g.consignes; track $index) { <p class="ef-seq__consigne">{{ l }}</p> } } @empty { @if (mesIds().length) { <p class="doux grand">Rien pour toi dans cette séquence.</p> } }
+              @for (g of mienne(c.sequence); track g.regie) { @if (mesIds().length > 1) { <small class="doux">{{ g.regie }}</small> } @for (l of g.consignes; track $index) { <p class="ef-seq__consigne">{{ l.texte }}</p> } } @empty { @if (mesIds().length) { <p class="doux grand">Rien pour toi dans cette séquence.</p> } }
             } @else {
               <div class="ef-seq__etat">{{ v.etat === 'termine' ? 'Terminé' : 'Avant le show' }}</div>
               <h1 class="ef-seq__nom">{{ v.etat === 'termine' ? 'Le show est fini. Merci !' : 'Le show va commencer' }}</h1>
@@ -36,7 +37,7 @@ import { Horloge } from '../application/horloge';
             <section class="ef-seq suivante" [class]="pret() ? 'ef-seq--prete' : 'ef-seq--ensuite'">
               @if (pret()) { <div class="ef-seq__etat" role="status">✓ Prêt, c’est noté</div><p class="attends">Attends le GO, vers {{ court(n.debut) }}</p> } @else { <div class="ef-seq__etat">Ensuite, vers {{ court(n.debut) }}</div> }
               <h2>{{ n.sequence.nom || 'Sans nom' }}</h2>
-              @for (g of mienne(n.sequence); track g.regie) { @if (mesIds().length > 1) { <small class="doux">{{ g.regie }}</small> } @for (l of g.consignes; track $index) { <p class="ef-seq__consigne">{{ l }}</p> } @empty { <p class="grand">Pas de consigne écrite. Écoute le casque.</p> } } @empty { @if (mesIds().length) { <p class="grand">Rien pour toi dans cette séquence.</p> } }
+              @for (g of mienne(n.sequence); track g.regie) { @if (mesIds().length > 1) { <small class="doux">{{ g.regie }}</small> } @for (l of g.consignes; track $index) { <p class="ef-seq__consigne">{{ l.texte }}</p> } @empty { <p class="grand">Pas de consigne écrite. Écoute le casque.</p> } } @empty { @if (mesIds().length) { <p class="grand">Rien pour toi dans cette séquence.</p> } }
             </section>
             @if (concernees().length) { <button type="button" class="ef-pret" [attr.aria-pressed]="pret()" [disabled]="store.connexion() !== 'en-ligne'" (click)="basculer(n.sequence.id)">{{ pret() ? 'Annuler, pas encore prêt' : 'Je suis prêt' }}</button> }
           }
@@ -49,7 +50,7 @@ import { Horloge } from '../application/horloge';
                 <li><div class="tete"><b>{{ l.sequence.nom || 'Sans nom' }}</b><span class="doux">{{ heure(l.debut) }}, {{ l.sequence.duree }} min</span></div>
                   @for (g of miennes; track g.regie) {
                     @if (mesIds().length > 1) { <small class="doux">{{ g.regie }}</small> }
-                    @for (c of g.consignes; track $index) { <div class="consigne"><span>{{ c }}</span><button type="button" [attr.aria-label]="'Retirer ' + c" (click)="store.executer({ type: 'retirerConsigne', sequenceId: l.sequence.id, regieId: g.id, index: $index, texte: c })">×</button></div> }
+                    @for (c of g.consignes; track $index) { <div class="consigne"><span>{{ c.texte }}</span><button type="button" [attr.aria-label]="'Retirer ' + c.texte" (click)="store.executer({ type: 'retirerConsigne', sequenceId: l.sequence.id, regieId: g.id, consigneId: c.id })">×</button></div> }
                     <form class="ef-regie__saisie" (submit)="$event.preventDefault(); ecrire(l.sequence.id, g.id, champ)"><input #champ [attr.aria-label]="'Nouvelle consigne pour ' + l.sequence.nom" placeholder="Écrire une consigne" maxlength="200" autocomplete="off"><button type="submit" class="ef-btn">Ajouter</button></form>
                   }
                 </li>
@@ -105,7 +106,7 @@ export class Suivre {
     });
   }
 
-  protected mienne(s: Sequence): { id: Id; regie: string; consignes: string[] }[] {
+  protected mienne(s: Sequence): { id: Id; regie: string; consignes: Consigne[] }[] {
     return this.store.mesRegies().filter((r) => s.consignes[r.id]).map((r) => ({ id: r.id, regie: r.nom, consignes: s.consignes[r.id] }));
   }
   protected basculer(sequenceId: Id): void {
@@ -114,6 +115,6 @@ export class Suivre {
     void this.store.executer({ type: 'direPret', sequenceId, regieIds: this.concernees().map((p) => p.regie.id), pret: !this.pret() });
   }
   protected async ecrire(sequenceId: Id, regieId: Id, champ: HTMLInputElement): Promise<void> {
-    if (champ.value.trim() && (await this.store.executer({ type: 'ajouterConsigne', sequenceId, regieId, texte: champ.value }))) champ.value = '';
+    if (champ.value.trim() && (await this.store.executer({ type: 'ajouterConsigne', sequenceId, regieId, consigneId: nouvelId(), texte: champ.value, debut: 0, fin: null }))) champ.value = '';
   }
 }

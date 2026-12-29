@@ -1,4 +1,4 @@
-import { COMMANDES_DU_DIRECT, type Commande, type Direct, type Evenement } from '@eventflow/domaine';
+import { COMMANDES_DU_DIRECT, relire, type Commande, type Direct, type Evenement } from '@eventflow/domaine';
 
 /**
  * L'événement tel qu'il est rangé dans Firebase, en trois morceaux.
@@ -33,4 +33,4 @@ export const rangerDirect = (d: Direct | null): DirectRange | null => d && { eta
 export const lireDirect = (etat: string | null | undefined, historique?: string): Direct | null =>
   etat ? { ...JSON.parse(etat), historique: historique ? JSON.parse(historique) : [] } : null;
 
-export const lireEvenement = (p: Preparation, direct: Direct | null): Evenement => ({ ...JSON.parse(p.contenu), version: p.version, direct });
+export const lireEvenement = (p: Preparation, direct: Direct | null): Evenement => relire({ ...JSON.parse(p.contenu), version: p.version, direct });

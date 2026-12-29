@@ -68,7 +68,7 @@ export class Pistes {
     const d = this.debut(), f = d + FENETRE;
     return this.vue().blocs.filter((b) => b.fin > d && b.debut < f).map((b) => {
       const a = Math.max(b.debut, d), z = Math.min(b.fin, f), l = ((z - a) / FENETRE) * 100;
-      return { id: `${b.sequence.id}-${b.debut < d ? 0 : b.etat}`, etat: b.etat, nom: b.sequence.nom, horaire: l > 14 ? `${heureCourte(b.debut)} à ${heureCourte(b.fin)}` : heureCourte(b.debut), x: this.x(a), l, consignes: Object.fromEntries(Object.entries(b.sequence.consignes).map(([k, c]) => [k, c.join(', ') || 'À compléter'])) };
+      return { id: `${b.sequence.id}-${b.debut < d ? 0 : b.etat}`, etat: b.etat, nom: b.sequence.nom, horaire: l > 14 ? `${heureCourte(b.debut)} à ${heureCourte(b.fin)}` : heureCourte(b.debut), x: this.x(a), l, consignes: Object.fromEntries(Object.entries(b.sequence.consignes).map(([k, c]) => [k, c.map((x) => x.texte).join(', ') || 'À compléter'])) };
     });
   });
 }

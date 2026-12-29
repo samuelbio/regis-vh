@@ -1,6 +1,7 @@
 @import '@fontsource-variable/inter/index.css';
 @import './design-system/jetons.css';
 @import './design-system/composants.css';
+@import './design-system/gantt.css';
 
 *, *::before, *::after { box-sizing: border-box; }
 html { color-scheme: dark; background: var(--fond); -webkit-text-size-adjust: 100%; }

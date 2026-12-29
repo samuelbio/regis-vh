@@ -38,7 +38,7 @@ import { Entete } from '../ui/entete';
             @if (!e.direct) {
               @if (types()) {
                 <section class="types"><div class="entre"><h2>Quel type ?</h2><button type="button" class="ef-lien" (click)="types.set(false)">Fermer</button></div>
-                  @for (t of modeles; track t.nom) { <button type="button" (click)="ajouterSequence(t.nom)"><span>{{ t.nom }}</span><span class="doux">{{ t.duree }} min</span></button> }
+                  @for (t of modeles; track t.nom) { <button type="button" (click)="ajouterSequence(t.nom, t.duree)"><span>{{ t.nom }}</span><span class="doux">{{ t.duree }} min</span></button> }
                 </section>
               } @else { <button type="button" class="ef-btn ef-btn--principal nouvelle" (click)="types.set(true)">+ Ajouter une séquence</button> }
             }
@@ -148,9 +148,9 @@ export class Preparer {
   protected changerDuree(duree: number): void {
     if (Number.isInteger(duree)) void this.store.preparer({ type: 'modifierSequence', sequenceId: this.choisie()!.sequence.id, duree });
   }
-  protected async ajouterSequence(modele: string): Promise<void> {
+  protected async ajouterSequence(nom: string, duree: number): Promise<void> {
     const sequenceId = nouvelId();
-    if (await this.store.preparer({ type: 'ajouterSequence', sequenceId, modele, apres: this.choisie()?.sequence.id })) { this.choisir(sequenceId); this.types.set(false); }
+    if (await this.store.preparer({ type: 'ajouterSequence', sequenceId, nom, duree, rang: this.choisie()?.numero ?? 0, regies: [] })) { this.choisir(sequenceId); this.types.set(false); }
   }
   protected async dupliquer(sequenceId: Id): Promise<void> {
     const copieId = nouvelId();

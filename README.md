@@ -4,7 +4,7 @@ Préparer et conduire un événement en direct : un régisseur lance le GO, chaq
 
 Le show avance au GO, jamais tout seul.
 
-> **Reprise du front en cours.** `pnpm start` lance la nouvelle base : Mes événements, Équipe avec les codes, entrée avec un code, ouverture d'un événement, déroulé et durées. La première version complète (Préparer, Live, Suivre) reste disponible avec `pnpm ancien`. Les étapes sont suivies dans `.claude/skills/architecture-angular/SKILL.md`.
+> **Reprise du front en cours.** `pnpm start` lance la nouvelle base : Mes événements, Équipe avec les codes, entrée avec un code, Préparer en Gantt : les séquences, leurs régies et le créneau de chaque consigne. La première version complète (Live, Suivre) reste disponible avec `pnpm ancien`. Les étapes sont suivies dans `.claude/skills/architecture-angular/SKILL.md`.
 
 ## Démarrer
 
@@ -88,6 +88,7 @@ apps/web-ancien         Première version du front, gardée comme référence
 - **GO** : la commande porte la séquence attendue. Deux appuis, ou deux appareils en même temps, ne font avancer le show qu'une fois.
 - **Heure** : chaque appareil se cale sur celle du serveur. Le décompte est le même partout et continue pendant une coupure.
 - **Accès** : l'ordinateur qui héberge a tous les droits. Les autres entrent avec leur code personnel.
+- **Vue mobile obligatoire** : chaque régie répond « Prêt » ou « Pas prêt » depuis son téléphone. Voir [Vues et connexions](docs/vues-et-connexions.md).
 
 `outils/architecture.spec.ts` vérifie ces règles à chaque `pnpm test`.
 

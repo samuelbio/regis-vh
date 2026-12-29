@@ -1,5 +1,5 @@
 import { inject, Service } from '@angular/core';
-import { ErreurMetier, type Commande, type Id } from '@eventflow/domaine';
+import { ErreurMetier, type Commande, type Evenement, type Id } from '@eventflow/domaine';
 import { Observable } from 'rxjs';
 import { sessionEvents } from './evenement.events';
 import { PASSERELLE, type Session } from './evenement.passerelle';
@@ -31,10 +31,10 @@ export class EvenementSession {
   }
 
   /** Ne lève jamais : un refus est un événement comme un autre. */
-  async executer(commande: Commande): Promise<SessionEvent> {
+  async executer(commande: Commande, avant: Evenement | null = null): Promise<SessionEvent> {
     try {
       if (!this.session) throw new ErreurMetier('Aucun événement n’est ouvert.');
-      return sessionEvents.commandeAcceptee({ commande, version: await this.session.executer(commande) });
+      return sessionEvents.commandeAcceptee({ commande, avant, version: await this.session.executer(commande) });
     } catch (e) {
       if (!(e instanceof ErreurMetier)) console.error(e);
       return sessionEvents.commandeRefusee({ commande, message: e instanceof ErreurMetier ? e.message : 'Une erreur inattendue s’est produite.' });

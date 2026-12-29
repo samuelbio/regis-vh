@@ -1,7 +1,7 @@
 import type { Commande, TypeCommande } from './commandes';
 import { ErreurMetier } from './modele';
 
-type Champ = 'texte' | 'texte?' | 'texte|null' | 'nombre' | 'nombre?' | 'booleen' | 'textes' | 'objet';
+type Champ = 'texte' | 'texte?' | 'texte|null' | 'nombre' | 'nombre?' | 'nombre|null' | 'nombre|null?' | 'booleen' | 'textes' | 'textes?' | 'objet';
 
 /** Forme attendue de chaque commande. Le réseau peut envoyer n'importe quoi, le domaine non. */
 const FORMES: Record<TypeCommande, Record<string, Champ>> = {
@@ -16,15 +16,17 @@ const FORMES: Record<TypeCommande, Record<string, Champ>> = {
   ajouterRegie: { regieId: 'texte', nom: 'texte', personneId: 'texte?' },
   supprimerRegie: { regieId: 'texte' },
   attribuerRegie: { regieId: 'texte', personneId: 'texte|null' },
-  ajouterSequence: { sequenceId: 'texte', modele: 'texte', apres: 'texte?' },
+  ajouterSequence: { sequenceId: 'texte', nom: 'texte', duree: 'nombre', rang: 'nombre', regies: 'textes' },
   dupliquerSequence: { sequenceId: 'texte', copieId: 'texte' },
-  modifierSequence: { sequenceId: 'texte', nom: 'texte?', duree: 'nombre?' },
+  modifierSequence: { sequenceId: 'texte', nom: 'texte?', duree: 'nombre?', rang: 'nombre?', regies: 'textes?' },
   deplacerSequence: { sequenceId: 'texte', sens: 'nombre' },
   supprimerSequence: { sequenceId: 'texte' },
-  ouvrirRegie: { sequenceId: 'texte', regieId: 'texte' },
+  ouvrirRegie: { sequenceId: 'texte', regieId: 'texte', nom: 'texte?' },
   fermerRegie: { sequenceId: 'texte', regieId: 'texte' },
-  ajouterConsigne: { sequenceId: 'texte', regieId: 'texte', texte: 'texte' },
-  retirerConsigne: { sequenceId: 'texte', regieId: 'texte', index: 'nombre', texte: 'texte' },
+  ajouterConsigne: { sequenceId: 'texte', regieId: 'texte', consigneId: 'texte', texte: 'texte', debut: 'nombre', fin: 'nombre|null' },
+  placerRegie: { sequenceId: 'texte', nom: 'texte', personneId: 'texte', prenom: 'texte', consigneId: 'texte', texte: 'texte', debut: 'nombre', fin: 'nombre|null' },
+  modifierConsigne: { sequenceId: 'texte', regieId: 'texte', consigneId: 'texte', texte: 'texte?', debut: 'nombre?', fin: 'nombre|null?' },
+  retirerConsigne: { sequenceId: 'texte', regieId: 'texte', consigneId: 'texte' },
   restaurerPreparation: { siVersion: 'nombre', preparation: 'objet' },
   ouvrirDirect: { repetition: 'booleen' },
   go: { attendu: 'texte|null' },
@@ -36,6 +38,7 @@ const FORMES: Record<TypeCommande, Record<string, Champ>> = {
   fermerDirect: {},
 };
 
+const textes = (v: unknown) => Array.isArray(v) && v.length <= 100 && v.every(texte);
 const texte = (v: unknown) => typeof v === 'string' && v.length <= 500;
 const TESTS: Record<Champ, (v: unknown) => boolean> = {
   texte,
@@ -43,8 +46,11 @@ const TESTS: Record<Champ, (v: unknown) => boolean> = {
   'texte|null': (v) => v === null || texte(v),
   nombre: (v) => Number.isInteger(v),
   'nombre?': (v) => v === undefined || Number.isInteger(v),
+  'nombre|null': (v) => v === null || Number.isInteger(v),
+  'nombre|null?': (v) => v === undefined || v === null || Number.isInteger(v),
   booleen: (v) => typeof v === 'boolean',
-  textes: (v) => Array.isArray(v) && v.length <= 100 && v.every(texte),
+  textes,
+  'textes?': (v) => v === undefined || textes(v),
   objet: (v) => typeof v === 'object' && v !== null && !Array.isArray(v),
 };
 

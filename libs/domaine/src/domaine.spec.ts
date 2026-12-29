@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { accesAvec, codeEnTexte, creerEvenement, decompte, ErreurMetier, etatEquipe, executer, exempleConcert, lignesDePreparation, lireCode, lireCommande, lireHeure, MAITRE, messageDInvitation, nouveauCode, rangerEvenements, vueDirect, vuPar, type Acteur, type Commande, type Evenement } from './index';
+import { accesAvec, codeEnTexte, creerEvenement, decompte, ErreurMetier, etatEquipe, executer, exempleConcert, lignesDePreparation, lireCode, lireCommande, lireHeure, MAITRE, relire, etager, caler, cran, pasDe, finDe, enMemeTemps, deplacerCreneau, changerDebut, changerFin, messageDInvitation, nouveauCode, rangerEvenements, vueDirect, vuPar, type Acteur, type Commande, type Evenement } from './index';
 
 const MIN = 60_000;
 const T0 = new Date('2026-12-23T18:00:00').getTime();
@@ -12,6 +12,8 @@ const fait = (c: Commande, a: Acteur = MAITRE) => (e = executer(e, c, a, ctx()))
 const refus = (c: Commande, a: Acteur = MAITRE) => expect(() => executer(e, c, a, ctx())).toThrow(ErreurMetier);
 const vue = () => vueDirect(e, maintenant)!;
 const go = () => fait({ type: 'go', attendu: e.direct!.ordre[0] ?? null });
+const textes = (i: number, regie: string) => e.sequences[i].consignes[regie].map((c) => c.texte);
+const ecrire = (sequenceId: string, regieId: string, texte: string): Commande => ({ type: 'ajouterConsigne', sequenceId, regieId, consigneId: `c-${++n}`, texte, debut: 0, fin: null });
 const personne = (personneId: string): Acteur => ({ type: 'personne', personneId });
 
 beforeEach(() => {
@@ -23,10 +25,10 @@ describe('préparer', () => {
   it('refuse une consigne tant que personne ne tient la régie', () => {
     fait({ type: 'ajouterRegie', regieId: 'fx', nom: 'effets' });
     fait({ type: 'ouvrirRegie', sequenceId: 's1', regieId: 'fx' });
-    refus({ type: 'ajouterConsigne', sequenceId: 's1', regieId: 'fx', texte: 'fumée' });
+    refus(ecrire('s1', 'fx', 'fumée'));
     fait({ type: 'attribuerRegie', regieId: 'fx', personneId: 'p1' });
-    fait({ type: 'ajouterConsigne', sequenceId: 's1', regieId: 'fx', texte: 'fumée' });
-    expect(e.sequences[0].consignes['fx']).toEqual(['Fumée']);
+    fait(ecrire('s1', 'fx', 'fumée'));
+    expect(textes(0, 'fx')).toEqual(['Fumée']);
   });
 
   it('une personne peut tenir plusieurs régies, une régie une seule personne', () => {
@@ -35,10 +37,23 @@ describe('préparer', () => {
     expect(Object.values(e.affectations)).not.toContain('p3');
   });
 
-  it('ne remplit les consignes types que pour les régies tenues', () => {
-    fait({ type: 'attribuerRegie', regieId: 'cam', personneId: null });
-    fait({ type: 'ajouterSequence', sequenceId: 'n1', modele: 'Louange', apres: 's1' });
-    expect(e.sequences[1]).toMatchObject({ id: 'n1', consignes: { cam: [], lum: ['Ambiance douce'] } });
+  it('ajoute une séquence libre, à sa place, avec ses régies et une couleur que ses voisines n’ont pas', () => {
+    fait({ type: 'ajouterSequence', sequenceId: 'n1', nom: ' témoignage de Paul ', duree: 12, rang: 1, regies: ['son', 'Danse !', 'Danse'] });
+    const [avant, s, apres] = e.sequences;
+    expect(s).toMatchObject({ id: 'n1', nom: 'Témoignage de Paul', duree: 12, consignes: { son: [], danse: [], 'danse-2': [] } });
+    expect([avant.teinte, apres.teinte]).not.toContain(s.teinte);
+    expect(e.regies.slice(-2).map((r) => r.nom)).toEqual(['Danse !', 'Danse']);
+    refus({ type: 'ajouterSequence', sequenceId: 'n2', nom: ' ', duree: 5, rang: 0, regies: [] });
+    refus({ type: 'ajouterSequence', sequenceId: 'n2', nom: 'Trop long', duree: 601, rang: 0, regies: [] });
+  });
+
+  it('modifie une séquence d’un coup : nom, durée, place et régies', () => {
+    fait({ type: 'modifierSequence', sequenceId: 's1', nom: 'Entrée', duree: 8, rang: 2, regies: ['Son', 'Danse'] });
+    expect(e.sequences.map((s) => s.id).slice(0, 3)).toEqual(['s2', 's3', 's1']);
+    expect(Object.keys(e.sequences[2].consignes)).toEqual(['son', 'danse']);
+    expect(textes(2, 'son')).toHaveLength(2);
+    fait({ type: 'modifierSequence', sequenceId: 's1', rang: 99 });
+    expect(e.sequences.at(-1)!.id).toBe('s1');
   });
 
   it('signale les séquences à compléter et calcule les horaires', () => {
@@ -49,9 +64,10 @@ describe('préparer', () => {
     expect(etatEquipe(e).alertes[0]).toContain('Son');
   });
 
-  it('ne retire pas la mauvaise consigne si la liste a changé', () => {
-    fait({ type: 'retirerConsigne', sequenceId: 's1', regieId: 'son', index: 0, texte: 'autre chose' });
-    expect(e.sequences[0].consignes['son']).toHaveLength(2);
+  it('retire la bonne consigne, même si la liste a changé entre-temps', () => {
+    fait({ type: 'retirerConsigne', sequenceId: 's1', regieId: 'son', consigneId: 'inconnue' });
+    fait({ type: 'retirerConsigne', sequenceId: 's1', regieId: 'son', consigneId: 'son-1' });
+    expect(textes(0, 'son')).toEqual(['Jingle à −10 dB']);
   });
 
   it('annuler refuse d’écraser le travail de quelqu’un d’autre', () => {
@@ -63,6 +79,84 @@ describe('préparer', () => {
     refus({ type: 'restaurerPreparation', siVersion: v, preparation });
     fait({ type: 'restaurerPreparation', siVersion: e.version, preparation });
     expect(e.sequences[0].id).toBe('s1');
+  });
+});
+
+describe('créneaux', () => {
+  const com = () => e.sequences[2].consignes['com'];
+  const changer = (consigneId: string, x: { debut?: number; fin?: number | null; texte?: string }): Commande => ({ type: 'modifierConsigne', sequenceId: 's3', regieId: 'com', consigneId, ...x });
+
+  it('place une régie avec sa personne et sa première consigne en un seul geste', () => {
+    const v = e.version;
+    fait({ type: 'placerRegie', sequenceId: 's7', nom: 'danse', personneId: 'neuf', prenom: 'paul', consigneId: 'x', texte: 'entrée', debut: 15, fin: 45 });
+    expect(e.version).toBe(v + 1);
+    expect(e.sequences[6].consignes['danse']).toEqual([{ id: 'x', texte: 'Entrée', debut: 15, fin: 45 }]);
+    expect(e.personnes.at(-1)).toMatchObject({ id: 'neuf', prenom: 'Paul' });
+    expect(e.affectations['danse']).toBe('neuf');
+    // Une régie déjà là reçoit une consigne de plus, sans doublon.
+    fait({ type: 'placerRegie', sequenceId: 's7', nom: 'DANSE', personneId: 'neuf', prenom: '', consigneId: 'y', texte: '', debut: 50, fin: 90 });
+    expect(e.sequences[6].consignes['danse'][1]).toEqual({ id: 'y', texte: '', debut: 50, fin: null });
+    expect(lignesDePreparation(e)[6].aCompleter).toBe(true);
+    refus({ type: 'placerRegie', sequenceId: 's7', nom: 'Accueil', personneId: 'inconnu', prenom: ' ', consigneId: 'z', texte: 'ok', debut: 0, fin: null });
+  });
+
+  it('déplace et étire une consigne, sans la sortir de la séquence', () => {
+    fait(changer('com-2', { debut: 7, fin: 15 }));
+    expect(com()[1]).toMatchObject({ debut: 7, fin: 15, texte: 'Afficher les images' });
+    // Un créneau qui touche la fin suit la durée de la séquence.
+    fait(changer('com-2', { fin: 20 }));
+    fait({ type: 'modifierSequence', sequenceId: 's3', duree: 25 });
+    expect(finDe(com()[1], 25)).toBe(25);
+    for (const x of [{ debut: -1 }, { debut: 25 }, { debut: 10, fin: 10 }]) refus(changer('com-2', x));
+    refus(changer('inconnue', { debut: 1 }));
+  });
+
+  it('garde une consigne qui dépasse après un raccourcissement, et le signale', () => {
+    fait({ type: 'modifierSequence', sequenceId: 's3', duree: 10 });
+    expect(com()[2].debut).toBe(13);
+    expect(lignesDePreparation(e)[2].aCompleter).toBe(true);
+    fait(changer('com-3', { texte: 'logo' }));
+    fait(changer('com-3', { debut: 8 }));
+    expect(com()[2]).toMatchObject({ texte: 'Logo', debut: 8, fin: null });
+  });
+
+  it('range sur deux étages ce qui se chevauche, et sur un seul ce qui se suit', () => {
+    const etages = (regie: string) => etager(e.sequences[2].consignes[regie], 20).map((x) => x.etage);
+    expect([etages('com'), etages('vid')]).toEqual([[0, 0, 0], [0, 1, 1]]);
+  });
+
+  it('glisse et étire un créneau sans jamais sortir de la séquence', () => {
+    const c = { debut: 5, fin: 13 };
+    expect([deplacerCreneau(c, 20, 9), deplacerCreneau(c, 20, 18), deplacerCreneau(c, 20, -4)]).toEqual([{ debut: 9, fin: 17 }, { debut: 12, fin: 20 }, { debut: 0, fin: 8 }]);
+    expect([changerDebut(c, 20, 10), changerDebut(c, 20, 15), changerDebut(c, 20, 40)]).toEqual([{ debut: 10, fin: 13 }, { debut: 15, fin: 16 }, { debut: 19, fin: 20 }]);
+    expect([changerFin(c, 20, 30), changerFin(c, 20, 2)]).toEqual([{ debut: 5, fin: 20 }, { debut: 5, fin: 6 }]);
+    // Restée après la fin, une consigne revient dans la séquence.
+    expect([deplacerCreneau({ debut: 13, fin: 14 }, 10, 13), changerFin({ debut: 13, fin: 14 }, 10, 12)]).toEqual([{ debut: 9, fin: 10 }, { debut: 9, fin: 10 }]);
+  });
+
+  it('dit qui commence à la même minute', () => {
+    expect(enMemeTemps(e, e.sequences[2], 'com', 5).map((x) => [x.regie.nom, x.consigne.texte])).toEqual([['Lumière', 'Baisser la salle']]);
+  });
+
+  it('avance à la minute jusqu’à 30 min, par 5 au-delà, sur des heures rondes', () => {
+    expect([pasDe(30), pasDe(31)]).toEqual([1, 5]);
+    // Une séquence qui commence à 16:17.
+    const base = 16 * 60 + 17;
+    expect([caler(base, 14, 5), cran(base, 0, 5, 1), cran(base, 3, 5, 1), cran(base, 3, 5, -1), cran(base, 7, 1, 1)]).toEqual([13, 3, 8, -2, 8]);
+  });
+
+  it('relit un événement rangé avant les créneaux', () => {
+    const ancien = { ...e, sequences: e.sequences.map(({ teinte: _, ...s }) => ({ ...s, consignes: { son: ['Micro', 'Jingle'] } })) } as unknown as Evenement;
+    const relu = relire(ancien);
+    expect(relu.sequences[0].consignes['son']).toEqual([{ id: 'son-1', texte: 'Micro', debut: 0, fin: null }, { id: 'son-2', texte: 'Jingle', debut: 0, fin: null }]);
+    expect(relu.sequences.map((s) => s.teinte)).toEqual([0, 1, 2, 3, 4, 0, 1, 2]);
+    expect(relire(relu)).toEqual(relu);
+  });
+
+  it('une régie déplace ses consignes, pas celles des autres', () => {
+    fait(changer('com-2', { debut: 6 }), personne('p7'));
+    refus(changer('com-2', { debut: 7 }), personne('p1'));
+    refus({ type: 'placerRegie', sequenceId: 's3', nom: 'Com', personneId: 'p7', prenom: '', consigneId: 'x', texte: 'ok', debut: 0, fin: null }, personne('p7'));
   });
 });
 
@@ -151,7 +245,7 @@ describe('conduire', () => {
     fait({ type: 'modifierEvenement', debut: e.debut, lieu: 'Salle B' });
     refus({ type: 'supprimerSequence', sequenceId: 's4' });
     refus({ type: 'attribuerRegie', regieId: 'son', personneId: null });
-    fait({ type: 'ajouterConsigne', sequenceId: 's4', regieId: 'son', texte: 'couper retour' });
+    fait(ecrire('s4', 'son', 'couper retour'));
     fait({ type: 'attribuerRegie', regieId: 'son', personneId: 'p2' });
     fait({ type: 'fermerDirect' });
     expect(e.direct).toBeNull();
@@ -161,8 +255,8 @@ describe('conduire', () => {
 describe('droits', () => {
   it('une régie écrit ses consignes et confirme, rien d’autre', () => {
     const karim = personne('p1');
-    fait({ type: 'ajouterConsigne', sequenceId: 's1', regieId: 'son', texte: 'ok' }, karim);
-    refus({ type: 'ajouterConsigne', sequenceId: 's1', regieId: 'vid', texte: 'non' }, karim);
+    fait(ecrire('s1', 'son', 'ok'), karim);
+    refus(ecrire('s1', 'vid', 'non'), karim);
     refus({ type: 'supprimerSequence', sequenceId: 's1' }, karim);
     fait({ type: 'ouvrirDirect', repetition: true });
     refus({ type: 'go', attendu: 's1' }, karim);
@@ -196,6 +290,8 @@ describe('entrées et formats', () => {
     for (const x of [null, 'go', {}, { type: 'constructor' }, { type: 'go' }, { type: 'ajuster', minutes: 600 }, { type: 'direPret', sequenceId: 's', regieIds: 'son', pret: true }, { type: 'basculerRole', personneId: 'p', role: 'dieu' }]) {
       expect(() => lireCommande(x)).toThrow(ErreurMetier);
     }
+    expect(lireCommande({ type: 'modifierConsigne', sequenceId: 's', regieId: 'r', consigneId: 'c', fin: null })).toEqual({ type: 'modifierConsigne', sequenceId: 's', regieId: 'r', consigneId: 'c', fin: null });
+    expect(() => lireCommande({ type: 'modifierConsigne', sequenceId: 's', regieId: 'r', consigneId: 'c', debut: 1.5 })).toThrow(ErreurMetier);
     expect(lireCommande({ type: 'go', attendu: 's1', intrus: 1 })).toEqual({ type: 'go', attendu: 's1' });
   });
 
@@ -248,6 +344,14 @@ describe('entrées et formats', () => {
     fait({ type: 'ajouterRegie', regieId: 'x', nom: 'DANSE', personneId: 'p2' });
     expect([e.regies.length, e.affectations['danse']]).toEqual([nombre, 'p2']);
     refus({ type: 'ajouterRegie', regieId: 'y', nom: 'Accueil', personneId: 'inconnu' });
+  });
+
+  it('met une nouvelle régie dans une séquence d’un coup, sans doublon', () => {
+    fait({ type: 'ouvrirRegie', sequenceId: 's1', regieId: 'danse', nom: 'danse' });
+    expect([e.regies.at(-1)?.nom, e.sequences[0].consignes['danse']]).toEqual(['Danse', []]);
+    fait({ type: 'ouvrirRegie', sequenceId: 's2', regieId: 'x', nom: 'Danse' });
+    expect([e.regies.some((r) => r.id === 'x'), e.sequences[1].consignes['danse']]).toEqual([false, []]);
+    refus({ type: 'ouvrirRegie', sequenceId: 's1', regieId: 'inconnue' });
   });
 
   it('comprend les heures comme on les écrit', () => {

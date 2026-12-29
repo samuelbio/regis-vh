@@ -1,0 +1,18 @@
+/* Une teinte par séquence, du plus vif au plus sombre d'une régie à l'autre. Le blanc y reste lisible partout.
+   Jaune, vert et rouge n'y sont pas : ils sont gardés pour le live. L'ordre suit `Sequence.teinte`. */
+.ef-teinte--0{/* bleu */--teinte-carre:#4687d8;--teinte-barre:#2d6fbe;--teinte-barre-bord:#75aef5;--teinte-vif:#2460a8;--teinte-vif-bord:#639be1;--teinte-sombre:#10335d;--teinte-sombre-bord:#4a76ae;--teinte-fond:#182230}
+.ef-teinte--1{/* orange */--teinte-carre:#c66a28;--teinte-barre:#aa5307;--teinte-barre-bord:#e69461;--teinte-vif:#964700;--teinte-vif-bord:#d2824e;--teinte-sombre:#522401;--teinte-sombre-bord:#a26239;--teinte-fond:#2d1e14}
+.ef-teinte--2{/* turquoise */--teinte-carre:#0a999f;--teinte-barre:#007e84;--teinte-barre-bord:#24c1c9;--teinte-vif:#066e73;--teinte-vif-bord:#18adb3;--teinte-sombre:#033b3d;--teinte-sombre-bord:#11848a;--teinte-fond:#0e2627}
+.ef-teinte--3{/* rose */--teinte-carre:#c45f8f;--teinte-barre:#a94677;--teinte-barre-bord:#e48ab3;--teinte-vif:#953c68;--teinte-vif-bord:#d078a0;--teinte-sombre:#521d37;--teinte-sombre-bord:#a15b7b;--teinte-fond:#2d1c23}
+.ef-teinte--4{/* violet */--teinte-carre:#8a71da;--teinte-barre:#7359bf;--teinte-barre-bord:#ad9af7;--teinte-vif:#644ca9;--teinte-vif-bord:#9b88e2;--teinte-sombre:#35275e;--teinte-sombre-bord:#7667af;--teinte-fond:#221f30}
+
+/* Le Gantt : à gauche les noms, à droite le temps. --gauche se règle une seule fois, sur le conteneur. */
+.ef-gantt{--gauche:328px}
+.ef-rang{position:relative;display:grid;grid-template-columns:var(--gauche) minmax(0,1fr);border-bottom:1px solid var(--surface-haute)}
+.ef-piste{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
+@media (max-width:1000px){.ef-gantt{--gauche:216px}}
+@media (max-width:600px){.ef-gantt{--gauche:148px}}
+
+/* Un champ dans une fenêtre, un bouton carré, un champ sans cadre entre deux boutons. */
+.ef .ef-carre{flex:none;width:48px;min-height:48px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:22px}
+.ef-nu{border:0;border-radius:var(--rayon-bouton);background:none;color:inherit}

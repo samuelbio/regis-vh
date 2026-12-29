@@ -48,15 +48,13 @@ export const TYPES_EVENEMENT: readonly TypeEvenement[] = [
 export interface TypeSequence {
   nom: string;
   duree: number;
-  /** Consignes proposées, par nom de régie. */
-  consignes: Record<string, string[]>;
 }
 
 export const TYPES_SEQUENCE: readonly TypeSequence[] = [
-  { nom: 'Louange', duree: 20, consignes: { son: ['Ouvrir micros chorale', 'Reverb chant'], lum: ['Ambiance douce'], vid: ['Paroles à l’écran'], cam: ['Plan large', 'Gros plan soliste'] } },
-  { nom: 'Prise de parole', duree: 10, consignes: { son: ['Ouvrir micro orateur', 'Pas de reverb'], lum: ['Face chaude'], vid: ['Titre et nom'], cam: ['Plan taille orateur'] } },
-  { nom: 'Transition', duree: 5, consignes: { son: ['Mute micros'], lum: ['Ambiance douce'], vid: ['Visuel en boucle'], cam: ['Plan large'] } },
-  { nom: 'Prestation artiste', duree: 30, consignes: { son: ['Ouvrir micro artiste', 'Retours in-ear'], lum: ['Beams dynamiques'], vid: ['Live et visuels'], cam: ['Gros plan artiste', 'Plan public'] } },
-  { nom: 'Vidéo', duree: 5, consignes: { son: ['Mute micros', 'Son de la vidéo'], lum: ['Noir plateau'], vid: ['Lancer vidéo'], cam: ['Plan public'] } },
-  { nom: 'Séquence vide', duree: 10, consignes: {} },
+  { nom: 'Louange', duree: 20 },
+  { nom: 'Prise de parole', duree: 10 },
+  { nom: 'Transition', duree: 5 },
+  { nom: 'Prestation artiste', duree: 30 },
+  { nom: 'Vidéo', duree: 5 },
+  { nom: 'Séquence vide', duree: 10 },
 ];

@@ -10,6 +10,7 @@ export const evenementEvents = eventGroup({
     ouvert: type<{ id: Id; cle?: string }>(),
     quitte: type<void>(),
     commandeDemandee: type<Commande>(),
+    annulationDemandee: type<void>(),
     erreurFermee: type<void>(),
   },
 });
@@ -24,7 +25,8 @@ export const sessionEvents = eventGroup({
     presenceRecue: type<{ presents: Id[] | null; postes: number }>(),
     connexionChangee: type<Connexion>(),
     accesRefuse: type<string>(),
-    commandeAcceptee: type<{ commande: Commande; version: number }>(),
+    /** `avant` : l'événement tel qu'on le voyait en envoyant la commande. */
+    commandeAcceptee: type<{ commande: Commande; version: number; avant: Evenement | null }>(),
     commandeRefusee: type<{ commande: Commande; message: string }>(),
   },
 });

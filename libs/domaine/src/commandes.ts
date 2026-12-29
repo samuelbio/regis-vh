@@ -15,15 +15,19 @@ export type Commande =
   | { type: 'supprimerRegie'; regieId: Id }
   | { type: 'attribuerRegie'; regieId: Id; personneId: Id | null }
   // Préparation
-  | { type: 'ajouterSequence'; sequenceId: Id; modele: string; apres?: Id }
+  | { type: 'ajouterSequence'; sequenceId: Id; nom: string; duree: number; rang: number; regies: string[] }
   | { type: 'dupliquerSequence'; sequenceId: Id; copieId: Id }
-  | { type: 'modifierSequence'; sequenceId: Id; nom?: string; duree?: number }
+  /** `regies` : les noms de toutes celles qui participent. Une régie absente de la liste quitte la séquence. */
+  | { type: 'modifierSequence'; sequenceId: Id; nom?: string; duree?: number; rang?: number; regies?: string[] }
   | { type: 'deplacerSequence'; sequenceId: Id; sens: -1 | 1 }
   | { type: 'supprimerSequence'; sequenceId: Id }
-  | { type: 'ouvrirRegie'; sequenceId: Id; regieId: Id }
+  | { type: 'ouvrirRegie'; sequenceId: Id; regieId: Id; nom?: string }
   | { type: 'fermerRegie'; sequenceId: Id; regieId: Id }
-  | { type: 'ajouterConsigne'; sequenceId: Id; regieId: Id; texte: string }
-  | { type: 'retirerConsigne'; sequenceId: Id; regieId: Id; index: number; texte: string }
+  | { type: 'ajouterConsigne'; sequenceId: Id; regieId: Id; consigneId: Id; texte: string; debut: number; fin: number | null }
+  /** Une régie entre dans la séquence avec sa première consigne. La régie et la personne sont créées si besoin. */
+  | { type: 'placerRegie'; sequenceId: Id; nom: string; personneId: Id; prenom: string; consigneId: Id; texte: string; debut: number; fin: number | null }
+  | { type: 'modifierConsigne'; sequenceId: Id; regieId: Id; consigneId: Id; texte?: string; debut?: number; fin?: number | null }
+  | { type: 'retirerConsigne'; sequenceId: Id; regieId: Id; consigneId: Id }
   | { type: 'restaurerPreparation'; siVersion: number; preparation: Preparation }
   // Live
   | { type: 'ouvrirDirect'; repetition: boolean }
@@ -41,6 +45,9 @@ export type ChangementsEvenement = Omit<Extract<Commande, { type: 'modifierEvene
 export type TypeCommande = Commande['type'];
 
 export type Preparation = Pick<Evenement, 'nom' | 'date' | 'lieu' | 'debut' | 'regies' | 'personnes' | 'affectations'> & { sequences: Sequence[] };
+
+/** Ce que « Annuler » sait remettre en place. */
+export const preparationDe = ({ nom, date, lieu, debut, regies, personnes, affectations, sequences }: Evenement): Preparation => ({ nom, date, lieu, debut, regies, personnes, affectations, sequences });
 
 /** Commandes qui ne touchent qu'au live. Elles voyagent seules : le reste de l'événement n'a pas besoin de suivre. */
 export const COMMANDES_DU_DIRECT: ReadonlySet<TypeCommande> = new Set<TypeCommande>(['ouvrirDirect', 'go', 'retour', 'sauter', 'jouerEnsuite', 'ajuster', 'direPret', 'fermerDirect']);

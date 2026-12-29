@@ -1,0 +1,10 @@
+{
+  "mode": "firebase",
+  "firebase": {
+    "apiKey": "AIzaSyB2MjMI5gHrhpljZ6nIfj_z-FJIS59DdB8",
+    "authDomain": "regis-app-bab4d.firebaseapp.com",
+    "databaseURL": "https://regis-app-bab4d-default-rtdb.europe-west1.firebasedatabase.app",
+    "projectId": "regis-app-bab4d",
+    "appId": "1:670218443315:web:fa5b8812e270b539e0a146"
+  }
+}

@@ -1,0 +1,36 @@
+@import '@fontsource-variable/inter/index.css';
+@import './design-system/jetons.css';
+@import './design-system/composants.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; background: var(--fond); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 400 15px/22px var(--font-sans); font-variant-numeric: tabular-nums; overscroll-behavior: none; }
+h1, h2, h3, p, ul, dl { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; }
+button, input { font-family: inherit; font-variant-numeric: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--selection); outline-offset: 2px; }
+input[type='date'] { min-width: 0; appearance: none; }
+.panne { max-width: 560px; margin: 15vh auto; padding: 0 24px; font-size: 18px; line-height: 28px; }
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Compléments au design system */
+a.ef-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.ef .ef-btn--alerte { border: 2px solid var(--selection); background: var(--selection-fond); }
+.ef-select a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 7px; text-decoration: none; font-size: 15px; font-weight: 600; }
+.ef-select a[aria-current='page'] { background: var(--texte); color: var(--fond); }
+.ef-pastille:disabled { cursor: default; opacity: 1; color: var(--texte-discret); }
+.ef-lien { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--texte); font-size: 14px; text-decoration: underline; }
+
+.ecran { min-height: 100dvh; display: flex; flex-direction: column; }
+.corps { flex: 1; display: flex; flex-wrap: wrap; }
+.titre { font-size: 22px; line-height: 28px; font-weight: 600; }
+.doux { color: var(--texte-doux); }
+.suite { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 960px) and (min-height: 600px) {
+  .ecran--fixe { height: 100dvh; min-height: 0; }
+  .ecran--fixe .corps { flex-wrap: nowrap; min-height: 0; }
+  .ecran--fixe .defile { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bordure-champ) transparent; }
+}
+.ef-bande .ef-bloc { justify-content: safe center; }

@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "evenements": {
+      "$id": {
+        ".read": "auth != null && $id.length >= 20",
+        ".write": "auth != null && $id.length >= 20 && (!data.exists() ? newData.child('proprietaire').val() === auth.uid : (newData.exists() || data.child('proprietaire').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['proprietaire', 'preparation'])",
+        "proprietaire": { ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())" },
+        "preparation": {
+          ".validate": "newData.hasChildren(['version', 'contenu'])",
+          "version": { ".validate": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())" },
+          "contenu": { ".validate": "newData.isString() && newData.val().length < 1000000" },
+          "$autre": { ".validate": false }
+        },
+        "direct": {
+          ".validate": "newData.hasChildren(['etat', 'historique'])",
+          "etat": { ".validate": "newData.isString() && newData.val().length < 100000" },
+          "historique": { ".validate": "newData.isString() && newData.val().length < 500000" },
+          "$autre": { ".validate": false }
+        },
+        "$autre": { ".validate": false }
+      }
+    },
+    "codes": {
+      "$code": {
+        ".read": "auth != null && $code.length === 8",
+        ".write": "auth != null && $code.length === 8 && (!data.exists() || !newData.exists() || newData.val() === data.val())",
+        ".validate": "newData.isString() && root.child('evenements').child(newData.val()).exists()"
+      }
+    },
+    "proprietaires": { "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid", "$id": { ".validate": "newData.isBoolean()" } } },
+    "presence": { "$id": { ".read": "auth != null && $id.length >= 20", "$poste": { ".write": "auth != null && $id.length >= 20", ".validate": "newData.hasChildren(['personneId', 'depuis'])" } } }
+  }
+}

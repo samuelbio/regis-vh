@@ -1,0 +1,33 @@
+{
+  "name": "web-ancien",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/web-ancien/src",
+  "prefix": "ef",
+  "tags": ["couche:web"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/ancien/web",
+        "browser": "apps/web-ancien/src/main.ts",
+        "index": "apps/web-ancien/src/index.html",
+        "tsConfig": "apps/web-ancien/tsconfig.app.json",
+        "assets": [{ "glob": "**/*", "input": "apps/web-ancien/public" }],
+        "styles": ["apps/web-ancien/src/styles.css"],
+        "allowedCommonJsDependencies": ["qrcode"]
+      },
+      "configurations": {
+        "production": { "outputHashing": "all", "budgets": [{ "type": "initial", "maximumWarning": "700kb", "maximumError": "1mb" }] },
+        "development": { "optimization": false, "sourceMap": true, "extractLicenses": false }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "options": { "buildTarget": "web-ancien:build:development", "port": 4201, "host": "localhost", "proxyConfig": "apps/web-ancien/proxy.conf.json" }
+    }
+  }
+}

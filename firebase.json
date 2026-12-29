@@ -1,0 +1,4 @@
+{
+  "database": { "rules": "firebase/regles.json" },
+  "hosting": { "public": "dist/apps/web/browser", "rewrites": [{ "source": "**", "destination": "/index.html" }], "headers": [{ "source": "/config.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }, { "source": "**", "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }] }] }
+}

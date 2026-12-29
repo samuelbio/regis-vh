@@ -1,0 +1,83 @@
+/* EventFlow Pro : classes des composants. Utilisables telles quelles dans Angular. */
+.ef,.ef *{box-sizing:border-box}
+.ef{font-family:var(--font-sans);font-size:15px;line-height:22px;font-variant-numeric:tabular-nums;color:var(--texte)}
+.ef button,.ef input{font-family:inherit;font-variant-numeric:inherit}
+.ef button{cursor:pointer;touch-action:manipulation}
+.ef button:focus-visible,.ef a:focus-visible,.ef input:focus-visible{outline:3px solid var(--selection);outline-offset:2px}
+.ef h2,.ef h3,.ef p{margin:0}
+.ef-btn{min-height:var(--cible-min);padding:0 16px;border-radius:var(--rayon-bouton);border:1px solid var(--bordure-bouton);background:var(--surface-haute);color:var(--texte);font-size:15px;line-height:20px;font-weight:600}
+.ef-btn--principal{background:var(--texte);border-color:var(--texte);color:var(--fond)}
+.ef-btn--danger{color:var(--danger)}
+.ef-btn--ajout{min-height:64px;width:100%;border:2px dashed var(--bordure-tirets);border-radius:var(--rayon-carte);background:none;font-size:18px}
+.ef-btn:disabled{opacity:1;color:var(--texte-discret);cursor:not-allowed}
+.ef-go{width:100%;min-height:var(--hauteur-go);padding:12px;border:0;border-radius:var(--rayon-carte);background:var(--go);color:var(--fond)}
+.ef-go__mot{display:block;font-size:56px;line-height:60px;font-weight:700}
+.ef-go__cible{display:block;font-size:17px;line-height:22px;font-weight:600}
+.ef-go__note{display:block;margin-top:4px;font-size:15px;line-height:20px;font-weight:600}
+.ef-pret{width:100%;height:var(--hauteur-pret);border-radius:var(--rayon-carte);border:2px solid var(--go);background:var(--go);color:var(--fond);font-size:24px;font-weight:700}
+.ef-pret[aria-pressed=true]{border-color:var(--bordure-champ);background:var(--surface-haute);color:var(--texte);font-size:19px}
+.ef-select{display:inline-flex;gap:4px;padding:4px;border-radius:var(--rayon-groupe);background:var(--fond)}
+.ef-select button{min-height:var(--cible-min);min-width:88px;padding:0 18px;border:0;border-radius:7px;background:none;color:var(--texte);font-size:15px;font-weight:600}
+.ef-select button[aria-pressed=true]{background:var(--texte);color:var(--fond)}
+.ef-pastille{min-height:var(--cible-min);padding:0 14px;border-radius:var(--rayon-pastille);border:1px solid var(--bordure-champ);background:var(--piste);color:var(--texte);font-size:15px;font-weight:600}
+.ef-pastille span{font-weight:400;color:var(--texte-doux)}
+.ef-pastille[aria-pressed=true]{background:var(--selection-plein);border-color:var(--selection)}
+.ef-pastille--raccourci{border-style:dashed;border-color:var(--bordure-tirets);background:none;font-size:14px;font-weight:400}
+.ef-champ label{display:block;margin-bottom:6px;font-weight:600}
+.ef-champ input{width:100%;height:var(--hauteur-bouton);padding:0 14px;border-radius:var(--rayon-bouton);border:1px solid var(--bordure-champ);background:var(--fond);color:var(--texte);font-size:16px}
+.ef-champ input::placeholder{color:var(--texte-discret);opacity:1}
+.ef .ef-champ__aide{margin-top:6px;color:var(--danger)}
+.ef-etat{display:inline-flex;border:1px solid var(--bordure);border-radius:var(--rayon-groupe);background:var(--puits)}
+.ef-etat>div{min-width:84px;padding:8px 24px;border-right:1px solid var(--surface-haute)}
+.ef-etat>div:last-child{border-right:0}
+.ef-etat dt{font-size:13px;line-height:18px;color:var(--texte-discret)}
+.ef-etat dd{margin:0;font-size:26px;line-height:32px;font-weight:600;white-space:nowrap}
+.ef-etat .est-retard{color:var(--retard)}
+.ef-seq{padding:16px 20px;border-radius:var(--rayon-carte);border:2px solid var(--selection);background:var(--selection-fond)}
+.ef-seq__etat{font-size:14px;line-height:20px;font-weight:600;color:var(--selection-texte)}
+.ef-seq__nom{font-size:28px;line-height:34px;font-weight:600}
+.ef-seq__temps{color:var(--texte-doux)}
+.ef-seq__decompte{font-size:88px;line-height:92px;font-weight:600;letter-spacing:-4px;white-space:nowrap;color:var(--blanc)}
+.ef-seq__decompte.est-retard{color:var(--retard);font-size:72px}
+.ef-seq__jauge{height:8px;margin:8px 0 12px;border-radius:var(--rayon-bande);background:var(--selection-plein);overflow:hidden}
+.ef-seq__jauge i{display:block;height:100%;background:var(--blanc)}
+.ef-seq__consigne{font-size:26px;line-height:35px;font-weight:500}
+.ef-seq--ensuite{border-color:var(--standby);background:var(--standby-fond)}
+.ef-seq--ensuite .ef-seq__etat{color:var(--standby)}
+.ef-seq--prete{border:3px solid var(--go);background:var(--go-fond)}
+.ef-seq--prete .ef-seq__etat{font-size:28px;line-height:34px;font-weight:700;color:var(--go-texte)}
+.ef-ligne{display:grid;grid-template-columns:116px minmax(0,1fr) 116px;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--trait)}
+.ef-ligne b{display:block;font-size:16px;line-height:20px;font-weight:600}
+.ef-ligne small{font-size:14px;line-height:19px;color:var(--texte-doux)}
+.ef-ligne button{height:46px;border-radius:var(--rayon-groupe);border:1px solid var(--bordure-bouton);background:var(--surface-haute);color:var(--texte);font-size:15px;font-weight:600}
+.ef-ligne button[aria-pressed=true]{border-color:var(--go);background:var(--go-fond);color:var(--go-texte)}
+.ef-bloc{overflow:hidden;min-height:60px;padding:10px 10px;border-radius:var(--rayon-bloc);border:2px solid var(--bordure-bouton);background:var(--surface-haute);white-space:nowrap}
+.ef-bloc b{display:block;font-size:16px;line-height:20px;font-weight:600}
+.ef-bloc small{font-size:13px;line-height:18px;color:var(--texte-doux)}
+.ef-bloc--passee{border-color:var(--trait);background:var(--surface);color:var(--texte-discret)}
+.ef-bloc--passee small{color:var(--texte-discret)}
+.ef-bloc--encours{border-color:var(--selection);background:var(--selection-plein)}
+.ef-bloc--encours small{color:var(--texte)}
+.ef-bloc--ensuite{border-color:var(--standby);background:var(--standby-fond)}
+.ef-bande{position:relative;display:flex;gap:2px;padding-top:12px}
+.ef-bande .ef-bloc{display:flex;align-items:center;justify-content:center;min-width:0;min-height:32px;padding:0;border-width:1px;border-radius:var(--rayon-bande);font-size:13px;font-weight:500}
+.ef-bande__repere{position:absolute;top:0;width:14px;height:10px;margin-left:-7px;background:var(--blanc);clip-path:polygon(0 0,100% 0,50% 100%)}
+.ef-regie{padding:10px 16px 16px;border-radius:var(--rayon-carte);border:1px solid var(--bordure);background:var(--surface)}
+.ef-regie--vide{border:2px solid var(--selection)}
+.ef-regie header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.ef-regie h3{display:flex;align-items:center;gap:10px;font-size:17px;line-height:24px;font-weight:600}
+.ef-regie ul{list-style:none;margin:8px 0 12px;padding:0}
+.ef-regie li{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid var(--trait);font-size:16px}
+.ef-regie li button{width:44px;height:44px;border:0;background:none;color:var(--texte-doux);font-size:20px}
+.ef-regie__saisie{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px}
+.ef-regie__saisie input{min-width:0;height:44px;padding:0 12px;border-radius:var(--rayon-bouton);border:1px solid var(--bordure-champ);background:var(--fond);color:var(--texte);font-size:15px}
+.ef-regie__saisie input::placeholder{color:var(--texte-discret);opacity:1}
+.ef-regie__saisie .ef-btn{padding:0}
+.ef-suite{display:flex;flex-wrap:wrap;gap:8px}
+.ef-personne{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.8fr) 132px;gap:16px;align-items:center;width:100%;min-height:60px;padding:6px 16px;text-align:left;border-radius:var(--rayon-groupe);border:1px solid var(--trait);background:var(--surface);color:var(--texte);font-size:16px}
+.ef-personne[aria-pressed=true]{border-color:var(--selection);background:var(--selection-ligne)}
+.ef-personne b{display:block;font-size:17px;line-height:22px;font-weight:600}
+.ef-personne small{font-size:14px;line-height:18px;color:var(--texte-doux)}
+.ef-personne em{font-style:normal;font-size:15px;font-weight:600;color:var(--texte-doux)}
+.ef-personne em.est-accepte{color:var(--go-texte)}
+.ef-avis{padding:14px 16px;border-radius:var(--rayon-groupe);border:2px solid var(--selection);background:var(--selection-fond);font-size:16px}

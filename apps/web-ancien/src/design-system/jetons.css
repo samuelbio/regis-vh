@@ -1,0 +1,47 @@
+/* Jetons du design system EventFlow Pro. Source : tokens.json du design system. */
+:root {
+  --fond: #0e0f12;
+  --puits: #08090b;
+  --piste: #14161a;
+  --surface: #1a1c21;
+  --surface-haute: #25282f;
+  --trait: #2e323a;
+  --bordure: #3a3e47;
+  --bordure-bouton: #4a4f5a;
+  --bordure-champ: #6b707c;
+  --bordure-tirets: #8a8f9a;
+  --texte: #f5f5f7;
+  --texte-doux: #c7c7cf;
+  --texte-discret: #a1a1aa;
+  --blanc: #ffffff;
+  --selection: #a99bff;
+  --selection-plein: #4b3fa0;
+  --selection-ligne: #332c66;
+  --selection-fond: #221f33;
+  --selection-texte: #c9c0ff;
+  --go: #32d74b;
+  --go-fond: #12301a;
+  --go-texte: #4fe36b;
+  --standby: #ffd60a;
+  --standby-fond: #332e0d;
+  --retard: #ff6961;
+  --danger: #ff8a84;
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 20px;
+  --espace-6: 24px;
+  --espace-8: 32px;
+  --rayon-bande: 4px;
+  --rayon-bloc: 6px;
+  --rayon-bouton: 8px;
+  --rayon-groupe: 10px;
+  --rayon-carte: 12px;
+  --rayon-pastille: 22px;
+  --cible-min: 44px;
+  --hauteur-bouton: 48px;
+  --hauteur-pret: 80px;
+  --hauteur-go: 132px;
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+}
